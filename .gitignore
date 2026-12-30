@@ -1,0 +1,8 @@
+__pycache__/
+build/
+*.mp4
+*.rbxl
+*.rbxm
+*.bgra
+*.bgr
+*.raw
