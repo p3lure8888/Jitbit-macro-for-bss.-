@@ -1,6 +1,6 @@
 # Jitbit build archive
 
-Use [VistaPlus](../CocoCombo-VistaPlus.mcr) for current testing. These files preserve the original builds for comparing a regression. The comments and status messages are in Polish, and hotkeys vary between builds. Run only one build at a time.
+Start with [Panorama](../CocoCombo-Panorama.mcr) (Recommended). [Orbit360](../CocoCombo-Orbit360.mcr) is In Progress. [Compare builds](../README.md#downloads). These files preserve the original builds for comparing a regression. The comments and status messages are in Polish, and hotkeys vary between builds. Run only one build at a time.
 
 | Build in development order | What to compare |
 | --- | --- |
@@ -23,6 +23,7 @@ Use [VistaPlus](../CocoCombo-VistaPlus.mcr) for current testing. These files pre
 | [Glide](CocoCombo-Glide.mcr) | Smooth movement and Haste pursuit with the return behavior. |
 | [Scout](CocoCombo-Scout.mcr) | Switching views while testing field-center recovery. |
 | [Radar](CocoCombo-Radar.mcr) | Left/right search from the current position. |
-| [Vista](CocoCombo-Vista.mcr) | Overhead framing and tracking a partially covered disk. This is the immediate fallback build. |
+| [Vista](CocoCombo-Vista.mcr) | Overhead framing and tracking a partially covered disk. |
+| [VistaPlus](../CocoCombo-VistaPlus.mcr) | Previous build with Haste tracking and a seven-position camera sweep. The original download remains available. |
 
 [Report history](../docs/HISTORY.md) · [Replay comparison](../docs/TESTS.md) · [Checksums](../SHA256SUMS)

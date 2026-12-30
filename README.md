@@ -1,25 +1,30 @@
-# CocoCombo VistaPlus
+# CocoCombo for Bee Swarm Simulator
 
-A Jitbit macro for coconut catching in Bee Swarm Simulator on Windows. It looks for landing markers in the visible Roblox window and sends keyboard and mouse input. When targets compete, it prefers **Combo Coconut → ordinary coconut → Haste**.
+CocoCombo is a Jitbit macro for Windows. It scans the visible Roblox window and moves toward landing markers. When several targets appear, it prioritizes **Combo Coconut → ordinary coconut → Haste**.
 
-**[Download VistaPlus](https://raw.githubusercontent.com/p3lure8888/Jitbit-macro-for-bss.-/main/CocoCombo-VistaPlus.mcr)** · [Open tasks and live checks](https://github.com/p3lure8888/Jitbit-macro-for-bss.-/issues/1) · [Bug and TODO history](docs/HISTORY.md) · [Test results](docs/TESTS.md) · [Previous builds](archive/README.md)
+## Downloads
 
-> **Status — live testing needed.** In a short Strawberry Field replay, VistaPlus recognized a rotating Haste token in 11 of 25 frames and kept moving toward it through the gaps. A replay cannot confirm a pickup, a bounce or a full 100× chain.
+| Build | Status | Camera behavior |
+| --- | --- | --- |
+| **[Download Panorama](https://raw.githubusercontent.com/p3lure8888/Jitbit-macro-for-bss.-/main/CocoCombo-Panorama.mcr)** | **Recommended** | Starts overhead, adjusts the angle and zoom, then holds the view that shows the most of your field. |
+| [Download Orbit360](https://raw.githubusercontent.com/p3lure8888/Jitbit-macro-for-bss.-/main/CocoCombo-Orbit360.mcr) | **In Progress** | Tilts the camera and rotates in one direction while searching. It pauses for a target and resumes after the catch area clears. |
+
+Start with **Panorama**. Choose **Orbit360** to try a faster camera sweep. Its speed and angle depend on mouse sensitivity and frame rate. Both builds passed [offline checks](docs/TESTS.md#camera-builds). Live pickup and bounce rates remain unverified.
+
+[VistaPlus fallback](CocoCombo-VistaPlus.mcr) · [Earlier builds](archive/README.md) · [Open checks](https://github.com/p3lure8888/Jitbit-macro-for-bss.-/issues/1) · [Bug and TODO history](docs/HISTORY.md)
 
 ## Start a run
 
-1. Open [CocoCombo-VistaPlus.mcr](CocoCombo-VistaPlus.mcr) in Jitbit Macro Recorder. It contains one embedded C# action. If the download opens as text, save it with the original `.mcr` extension.
+1. Open the downloaded file in Jitbit Macro Recorder. Run one build at a time. If the download opens as text, save it with the original `.mcr` extension.
 2. Stand on the field with the gathering tool equipped. Put the sprinkler in slot **1** and close the in-game menus.
 3. Press **Play**, bring Roblox to the foreground within 30 seconds and release WASD and the mouse buttons. Keep the game visible and the window size unchanged.
 4. Watch the top-right status indicator. Press **F7** to inspect the detected target with the cursor, then press it again to resume. **F10** or **Esc** stops the macro.
 
-The macro starts with an overhead view. It tries to zoom out and, if the field still looks clipped, compares up to seven horizontal camera positions. It pauses at the view with the best estimated field coverage. A target can interrupt this scan. Zoom limits, nearby fields and mouse sensitivity can still affect the result.
-
-VistaPlus places the sprinkler once, repeats Auto Dig and waits inside a coconut marker while it remains near the player. There is no fixed route back to the middle. It estimates the bounce from changes on screen. It does not read the combo counter, confirm an Inspired Coconut separately or stop automatically at 100×.
+Both builds place the sprinkler once, repeat Auto Dig and wait inside a coconut marker while it stays near the player. They estimate bounces from changes on screen and stay near the last catch until another target appears. They do not read the combo counter, identify Inspired Coconut separately or stop at 100×.
 
 ## Controls
 
-| Key | VistaPlus behavior |
+| Key | Action |
 | --- | --- |
 | **F10** or **Esc** | Stop and release the controls. Switching away from Roblox also ends the run. |
 | **F7** | Toggle cursor preview. The pointer returns to the middle if no target is found. Entering preview clears the optional timer. |
@@ -30,12 +35,12 @@ VistaPlus places the sprinkler once, repeats Auto Dig and waits inside a coconut
 | **F5** | Clear samples and foot calibration, and restore all target types. |
 | **F6** | Point at the avatar’s feet and press to set the aiming point. |
 | **F8** | Arm a 57.5-second limit starting with a confirmed Combo target. |
-| **F9** | Switch between overhead and angled views and restart framing. This resets foot calibration. |
+| **F9** | Switch camera modes and clear foot calibration. Press again to restore the default camera for the selected build. |
 | **Home** | Toggle automatic camera scanning. |
 
 ## If a pickup is missed
 
-The original build uses Polish status labels. Read the field, target and movement indicators together.
+The status labels are in Polish. Read the field, target and movement indicators together.
 
 | Display | Meaning | What to check |
 | --- | --- | --- |
@@ -43,20 +48,21 @@ The original build uses Polish status labels. Read the field, target and movemen
 | `POLE` + `SZUKAM` | Field visible, searching | Check F7 while the token faces the camera. Use F5 to clear old samples or Combo-only mode. |
 | `HASTE` / `KOKOS` / `COMBO` | Current candidate | Use F7 to distinguish a missed target from an aiming error. |
 | `BIEG` / `CZEKAM` | Moving / waiting in a marker | If the avatar stops outside the ring, check the foot position with F6. |
+| `KADR` / `360` | Panorama has framed the field / Orbit360 is scanning | Press Home to pause or resume the camera. |
 | `OBROT` / `BLOKADA` / `WOLNO` | Panning / stalled movement / slow frame | Record the action, the displayed time in ms and whether the target stayed visible. |
 
 ## Source and verification
 
-[Program.cs](src/Program.cs) contains the screen classifier, movement controller, camera logic and Windows input code. The macro uses the foreground process name to identify the game. It reads visible pixels and does not require game files, a separate executable or a network service.
+Each download contains one embedded C# action. Inspect the source for [Panorama](src/Panorama/Program.cs), [Orbit360](src/Orbit360/Program.cs) or [VistaPlus](src/Program.cs). The macro identifies Roblox by the foreground process name and reads visible pixels. It needs no game files or network service.
 
 With Python 3.9 or later, run these commands from the repository root.
 
 ```sh
 python tools/build.py --check
 python tests/check.py
-python tools/build.py
+python tools/build.py --variant Panorama
 ```
 
-The first command compares the build byte for byte. The second verifies [all macro checksums](SHA256SUMS) and recounts the saved replay decisions. The last writes a separate copy to `build/CocoCombo-VistaPlus.mcr`. These commands do not start Jitbit or send inputs.
+The first command rebuilds all three files in memory and compares them byte for byte with the downloads. The second verifies [all macro checksums](SHA256SUMS) and recounts the saved replay decisions. The last writes `build/CocoCombo-Panorama.mcr`. Use `--variant Orbit360` for the experimental build. These checks do not start Jitbit or send inputs.
 
 For a new report, add the build name, field, zoom, Haste stack, status text, expected action and observed action to [the tracker](https://github.com/p3lure8888/Jitbit-macro-for-bss.-/issues/1). Leave account names and private chat out of screenshots.

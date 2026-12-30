@@ -4,6 +4,17 @@
 
 The replay tests ran a translated version of the macro logic with recorded images and simulated input. The original video always follows the original player’s path. These tests can show which target and direction the controller selected. Only a live run can establish whether a token was collected or a coconut bounced.
 
+## Camera builds
+
+| Build | Status | Offline checks |
+| --- | --- | --- |
+| [Panorama](../CocoCombo-Panorama.mcr) | **Recommended** | In seven simulated camera layouts, Panorama selected the expected view in all seven. A new coconut interrupted the hold in each case. |
+| [Orbit360](../CocoCombo-Orbit360.mcr) | **In Progress** | In 12 trials with a marker added to a field screenshot, the scan stopped and the simulated input pointed toward the marker on the first detection. The trials varied direction, marker type and frame timing. |
+
+On a separate 919-frame replay, both builds chose the same targets, movement keys and wait states on every frame. This checks how they handled the same images. The replay cannot show what a moving camera would reveal in a live game.
+
+For a live comparison, use the same field, starting position and mouse sensitivity. Check whether Panorama holds a useful view near the edge. For Orbit360, check whether the camera stops before the avatar moves and stays still until the bounce. Record pickups separately from detections.
+
 ## Clip A
 
 **Strawberry Field · Radar → Vista → VistaPlus · 909 frames at 30 fps**
@@ -31,11 +42,11 @@ The source recording measured 1918 × 1078. The replay sampled the game client a
 
 **Why 11 detections can produce 25 movement frames.** A spinning token briefly presents its narrow edge. VistaPlus can keep a previously confirmed direction for up to 205 ms in overhead mode. Distance, movement pace and field boundaries can end that hold sooner. A coconut can take priority immediately.
 
-The Vista field estimate never met its full-view test in this clip. The new camera routine compares coverage across a bounded sweep and pauses at its best position for 1.35 seconds. If the estimate already fits, it skips the sweep. The real angle depends on camera sensitivity.
+The Vista field estimate never met its full-view test in this clip. The VistaPlus camera routine compares coverage across a bounded sweep and pauses at its best position for 1.35 seconds. If the estimate already fits, it skips the sweep. The real angle depends on camera sensitivity.
 
 Some frames in this recording supplied token patterns during development. Test on a new recording before estimating performance on unseen tokens.
 
-## Controller checks
+## VistaPlus controller checks
 
 These are separate development simulations. They use synthetic inputs or small target crops and are not live Roblox results.
 
@@ -62,7 +73,7 @@ Approximate X and Z spans in studs from the supplied model’s field parts. The 
 
 ## Recount the decisions
 
-Run `python tests/check.py` from the repository root. The script checks the current build, file hashes, frame order, action counts and separation of camera drags from movement. It reads the saved [decision table](../tests/decisions.csv). It does not reprocess video or start the game.
+Run `python tests/check.py` from the repository root. The script rebuilds all three root macros and checks file hashes. It verifies frame order, action counts and separation of camera drags from movement for clips A and B. The camera trials above are separate development results. It reads the saved [decision table](../tests/decisions.csv). It does not reprocess video or start the game.
 
 Frame numbers start at zero. In the key columns, `A` is left, `D` right, `W` forward and `S` backward. Two letters indicate a diagonal. A dash means no movement or no target. An empty Radar column means that build was absent from the comparison. A pan value of `1` means the simulated right-button drag was active.
 

@@ -1,4 +1,4 @@
-"""Rebuild VistaPlus with the Python standard library. No Windows input is sent."""
+"""Rebuild the standalone CocoCombo macros with the Python standard library. No Windows input is sent."""
 import argparse
 import collections
 from pathlib import Path
@@ -6,12 +6,23 @@ import re
 import string
 
 ROOT = Path(__file__).resolve().parents[1]
-NAME = "CocoCombo-VistaPlus.mcr"
-HEADER = [
-    "COMMENT : VISTA PLUS. Pole, 1 sprinkler. F10 lub Esc stop.",
-    "COMMENT : F9 skos/gora. F7 podglad. F6 stopy. Home obrot.",
-    "COMMENT : F1 zielony kokos. F2 kopanie. F3 Haste. F4 tylko Combo. F5 reset. F8 limit.",
-]
+HEADERS = {
+    "Panorama": [
+        "COMMENT : PANORAMA. 1 sprinkler. F10/Esc stop.",
+        "COMMENT : F9 skos/auto. F7 podglad. F6 stopy. Home obrot.",
+        "COMMENT : F1 kokos. F2 kopanie. F3 Haste. F4 tylko Combo. F5 reset. F8 limit.",
+    ],
+    "Orbit360": [
+        "COMMENT : ORBIT360. 1 sprinkler. F10/Esc stop.",
+        "COMMENT : F9 wyzej/360. F7 podglad. F6 stopy. Home pauza kamery.",
+        "COMMENT : F1 kokos. F2 kopanie. F3 Haste. F4 tylko Combo. F5 reset. F8 limit.",
+    ],
+    "VistaPlus": [
+        "COMMENT : VISTA PLUS. Pole, 1 sprinkler. F10 lub Esc stop.",
+        "COMMENT : F9 skos/gora. F7 podglad. F6 stopy. Home obrot.",
+        "COMMENT : F1 zielony kokos. F2 kopanie. F3 Haste. F4 tylko Combo. F5 reset. F8 limit.",
+    ],
+}
 ALIASES = (
     "using IP=System.IntPtr;using Z=System.Int32;using f=System.Boolean;"
     "using o=System.Int64;using e=System.Byte;"
@@ -46,45 +57,64 @@ def rename(source, names):
     return re.sub(r'"[^"]*"|\b[A-Za-z_]\w*\b', lambda m: names.get(m[0], m[0]), source)
 
 
-def build():
+def build(variant="Panorama"):
     """Compact this particular C# source into a single Jitbit action."""
-    source = (ROOT / "src/Program.cs").read_text(encoding="utf-8")
+    legacy = variant == "VistaPlus"
+    folder = ROOT / "src" if legacy else ROOT / "src" / variant
+    source = (folder / "Program.cs").read_text(encoding="utf-8")
     source = re.sub(r"/\*(?! Standard Windows).*?\*/", "", source, flags=re.S)
     source = re.sub(r"([{};]) +", r"\1", " ".join(source.split()))
+    fixed = FIXED.copy()
+    reserved = RESERVED
+    if not legacy:
+        # The newer macros use shorter aliases and share a timer wrapper.
+        fixed.update({"true": "X", "false": "Y"})
+        reserved = (RESERVED - {"Tt", "Ff"}) | {"X", "Y"}
+        source = re.sub(r'"[^"]*"|\] +', lambda m: m[0].rstrip(), source)
+        source = source.replace("GetTickCount64()", "Clock()").replace(
+            "static extern long Clock();",
+            "static extern long GetTickCount64();long Clock(){return GetTickCount64();}",
+        )
     plain = re.sub(r'"[^"]*"', "", source)
     words = collections.Counter(re.findall(r"\b[A-Za-z_]\w*\b", plain))
-    if words.keys() & set(FIXED.values()):
+    if words.keys() & set(fixed.values()):
         raise ValueError("A source identifier collides with a type alias")
     suffixes = [""] + list(string.ascii_lowercase + string.digits + string.ascii_uppercase)
     names = (a + b for b in suffixes for a in string.ascii_letters
-             if a + b not in RESERVED and a + b not in words)
+             if a + b not in reserved and (not legacy or a + b not in words))
     mapping = {word: next(names) for word, _ in words.most_common()
-               if word not in RESERVED and len(word) > 1}
-    mapping.update(FIXED)
+               if word not in reserved and (not legacy or len(word) > 1)}
+    mapping.update(fixed)
     reverse = {value: key for key, value in mapping.items()}
     marker = "public class Program{"
-    short = marker + "const f Tt=true,Ff=false;"
+    short = marker + f"const f {fixed['true']}=true,{fixed['false']}=false;"
     action = ALIASES + rename(source, mapping).replace("IntPtr", "IP").replace(marker, short)
     expanded = action.removeprefix(ALIASES).replace(short, marker).replace("IP", "IntPtr")
     if len(reverse) != len(mapping) or rename(expanded, reverse) != source:
         raise ValueError("Identifier round trip failed")
-    if len(action) >= 32550 or " : " in action:
-        raise ValueError("Action exceeds this build's size budget or contains a delimiter")
-    lines = HEADER + ["RUN CSHARP : " + action]
-    return ("\r\n".join(lines) + "\r\n").encode("ascii")
+    if " : " in action:
+        raise ValueError("Action contains a Jitbit delimiter")
+    lines = HEADERS[variant] + ["RUN CSHARP : " + action]
+    data = ("\r\n".join(lines) + "\r\n").encode("ascii")
+    if len(data) >= 32768:
+        raise ValueError(f"{variant} exceeds the 32 KiB build budget")
+    return data
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Compare with the published macro")
+    parser.add_argument("--variant", choices=HEADERS, help="Limit the run to one build")
     args = parser.parse_args()
-    data = build()
-    if args.check:
-        if data != (ROOT / NAME).read_bytes():
-            raise SystemExit("The published macro differs from the build")
-        print(f"Verified {NAME} ({len(data)} bytes)")
-    else:
-        dest = ROOT / "build" / NAME
-        dest.parent.mkdir(exist_ok=True)
-        dest.write_bytes(data)
-        print(dest)
+    for variant in ([args.variant] if args.variant else HEADERS):
+        name = f"CocoCombo-{variant}.mcr"
+        data = build(variant)
+        if args.check:
+            if data != (ROOT / name).read_bytes():
+                raise SystemExit(f"The published {name} differs from the build")
+            print(f"Verified {name} ({len(data)} bytes)")
+        else:
+            dest = ROOT / "build" / name
+            dest.parent.mkdir(exist_ok=True)
+            dest.write_bytes(data)
+            print(dest)
